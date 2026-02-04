@@ -1,0 +1,133 @@
+@startuml
+
+
+entity "client" as client {
+  * client_id : BIGINT <<PK>>
+  --
+  first_name : VARCHAR(100) <<NN>>
+  last_name : VARCHAR(100) <<NN>>
+  middle_name : VARCHAR(100)
+  birth_date : DATE <<NN>>
+  passport_series : VARCHAR(4) <<NN>>
+  passport_number : VARCHAR(6) <<NN>>
+  passport_issued_by : VARCHAR(500) <<NN>>
+  passport_issued_date : DATE <<NN>>
+  phone : VARCHAR(20) <<NN>>
+  email : VARCHAR(100)
+  created_at : TIMESTAMP <<NN>>
+}
+
+entity "product_type" as product_type {
+  * product_type_id : INTEGER <<PK>>
+  --
+  product_name : VARCHAR(50) <<NN>>
+  product_code : VARCHAR(20) <<NN>>
+  description : TEXT
+  is_term_deposit : BOOLEAN <<NN>>
+  can_withdraw : BOOLEAN <<NN>>
+  can_deposit : BOOLEAN <<NN>>
+}
+
+entity "account" as account {
+  * account_id : BIGINT <<PK>>
+  --
+  account_number : VARCHAR(20) <<NN, UK>>
+  client_id : BIGINT <<FK>>
+  product_type_id : INTEGER <<FK>>
+  currency_code : VARCHAR(3) <<NN>>
+  interest_rate : DECIMAL(5,2) <<NN>>
+  opening_date : DATE <<NN>>
+  closing_date : DATE
+  current_balance : DECIMAL(15,2) <<NN>>
+}
+
+entity "interest_rate_history" as rate_history {
+  * rate_history_id : BIGINT <<PK>>
+  --
+  product_type_id : INTEGER <<FK>>
+  interest_rate : DECIMAL(5,2) <<NN>>
+  effective_from : DATE <<NN>>
+  effective_to : DATE
+  created_at : TIMESTAMP <<NN>>
+}
+
+entity "operation_type" as operation_type {
+  * operation_type_id : INTEGER <<PK>>
+  --
+  operation_name : VARCHAR(50) <<NN>>
+  operation_code : VARCHAR(20) <<NN>>
+  is_income : BOOLEAN <<NN>>
+}
+
+entity "operation" as operation {
+  * operation_id : BIGINT <<PK>>
+  --
+  account_id : BIGINT <<FK>>
+  operation_type_id : INTEGER <<FK>>
+  operation_date : TIMESTAMP <<NN>>
+  amount : DECIMAL(15,2) <<NN>>
+  balance_after : DECIMAL(15,2) <<NN>>
+  description : VARCHAR(500)
+  related_operation_id : BIGINT <<FK>>
+}
+
+entity "account_status_history" as status_history {
+  * status_history_id : BIGINT <<PK>>
+  --
+  account_id : BIGINT <<FK>>
+  status : VARCHAR(20) <<NN>>
+  changed_at : TIMESTAMP <<NN>>
+  changed_by : VARCHAR(100)
+  reason : VARCHAR(500)
+}
+
+
+
+client ||--o{ account : has
+product_type ||--o{ account : "is type of"
+product_type ||--o{ rate_history : "has rates"
+
+account ||--o{ operation : "has operations"
+account ||--o{ status_history : "has status history"
+
+operation_type ||--o{ operation : "is type of"
+
+operation ||--o{ operation : "relates to"
+
+
+
+note top of client
+  Индексы:
+  - idx_client_passport (passport_series, passport_number) UNIQUE
+  - idx_client_phone (phone) UNIQUE
+  - idx_client_email (email) UNIQUE where email is not null
+end note
+
+note top of account
+  Индексы:
+  - idx_account_client (client_id)
+  - idx_account_status (closing_date) where closing_date is null
+  - idx_account_number (account_number) UNIQUE
+end note
+
+note top of rate_history
+  Индексы:
+  - idx_rate_product (product_type_id)
+  - idx_rate_dates (effective_from, effective_to)
+end note
+
+note top of operation
+  Индексы:
+  - idx_operation_account (account_id)
+  - idx_operation_date (operation_date)
+  - idx_operation_type (operation_type_id)
+  - idx_operation_amount (amount)
+end note
+
+note top of status_history
+  Индексы:
+  - idx_status_account (account_id)
+  - idx_status_date (changed_at)
+end note
+
+@enduml
